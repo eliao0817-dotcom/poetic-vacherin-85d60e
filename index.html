@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💀 COD 大兵老公鑑定系統</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --bg-color: #0d0d0d;
+            --panel-bg: #1a1a1a;
+            --accent-green: #00ff41;
+            --accent-orange: #ff9d00;
+            --text-main: #e0e0e0;
+            --text-dim: #888;
+            --border: #333;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Noto Sans TC', sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 戰術背景網格 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 65, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 65, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+        }
+
+        #app {
+            width: 90%;
+            max-width: 650px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            padding: 40px;
+            position: relative;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        }
+
+        /* 幾何裝飾 */
+        .decoration {
+            position: absolute;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px;
+            color: var(--accent-green);
+            opacity: 0.5;
+        }
+
+        h1 {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.5rem;
+            color: var(--accent-green);
+            text-transform: uppercase;
+            border-bottom: 2px solid var(--accent-green);
+            padding-bottom: 10px;
+            margin-top: 0;
+            letter-spacing: 2px;
+        }
+
+        .progress-container {
+            margin: 20px 0;
+            background: #000;
+            height: 4px;
+            width: 100%;
+        }
+
+        #progress-bar {
+            height: 100%;
+            background: var(--accent-green);
+            width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--accent-green);
+        }
+
+        .question-num {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--accent-orange);
+            margin-bottom: 10px;
+        }
+
+        #question-text {
+            font-size: 1.25rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            font-weight: 700;
+        }
+
+        .options {
+            display: grid;
+            gap: 12px;
+        }
+
+        button {
+            background: #111;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 18px 25px;
+            text-align: left;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            line-height: 1.4;
+        }
+
+        button:hover {
+            border-color: var(--accent-green);
+            background: #222;
+            transform: translateX(5px);
+        }
+
+        /* 結果頁面樣式 */
+        #result-screen {
+            display: none;
+            animation: fadeIn 0.8s forwards;
+        }
+
+        .char-card {
+            border-left: 4px solid var(--accent-green);
+            padding-left: 20px;
+            margin-bottom: 40px;
+        }
+
+        .char-name {
+            font-size: 2.2rem;
+            color: var(--accent-green);
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .char-title {
+            color: var(--accent-orange);
+            font-weight: bold;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            color: var(--accent-green);
+            text-transform: uppercase;
+            margin-top: 25px;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+
+        .content-text {
+            font-size: 0.95rem;
+            line-height: 1.8;
+            color: #ccc;
+            margin: 10px 0;
+        }
+
+        .warning-box {
+            background: rgba(255, 157, 0, 0.1);
+            border: 1px solid var(--accent-orange);
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        .second-place-box {
+            margin-top: 50px;
+            padding: 20px;
+            background: #111;
+            border: 1px dashed var(--border);
+        }
+
+        .restart-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            background: var(--accent-green) !important;
+            color: #000 !important;
+            font-weight: 700;
+            margin-top: 30px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px 0;
+            font-family: 'Share Tech Mono', monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <div class="decoration" style="top:10px; right:10px;">ID: 141-TASKFORCE</div>
+        <div class="decoration" style="bottom:10px; left:10px;">SCANNING PERSONALITY...</div>
+
+        <div id="quiz-screen">
+            <h1>💀 COD Husband Identification</h1>
+            <div class="progress-container"><div id="progress-bar"></div></div>
+            <div id="quiz-body">
+                <div class="question-num" id="q-num">STEP 01/18</div>
+                <div id="question-text">正在初始化鑑定系統...</div>
+                <div class="options" id="options-box">
+                    <button onclick="initQuiz()">啟動掃描</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-screen">
+            <h1>鑑定結果 | Final Report</h1>
+            <div class="char-card">
+                <p class="char-title" id="res-title-1">第一名匹配</p>
+                <h2 class="char-name" id="res-name-1">GHOST</h2>
+                <div class="section-title">為什麼你們適合</div>
+                <div class="content-text" id="res-why-1"></div>
+                <div class="section-title">你們相處的樣子</div>
+                <div class="content-text" id="res-how-1"></div>
+                <div class="warning-box" id="res-warn-1"></div>
+            </div>
+
+            <div class="second-place-box" id="second-place-area">
+                <p class="char-title">🥈 第二名推薦</p>
+                <h3 id="res-name-2" style="color:var(--accent-green); margin:10px 0;"></h3>
+                <div class="content-text" id="res-desc-2"></div>
+            </div>
+
+            <button class="restart-btn" onclick="location.reload()">重新執行掃描</button>
+        </div>
+    </div>
+
+    <script>
+        // 六大數值
+        let scores = { language: 0, action: 0, density: 0, distance: 0, darkness: 0, vitality: 0 };
+        let currentQ = 0;
+
+        const questions = [
+            { q: "你剛經歷了很糟糕的一天。你最需要的是？", a: [
+                { t: "他打電話來，說「跟我說說發生什麼事」，認真聽完", s: { language: 2 } },
+                { t: "他出現在你門口，什麼都不說，就是出現了", s: { action: 2 } },
+                { t: "他傳訊息「我在，需要我就說」，給你空間", s: { distance: 2 } },
+                { t: "說一些讓你笑出的廢話，把爛情緒帶走", s: { language: 2, vitality: 1 } }
+            ]},
+            { q: "感情裡，你最害怕哪一種？", a: [
+                { t: "他說了很多，但你感覺不到真心", s: { action: 2 } },
+                { t: "他什麼都不說，你永遠猜不透他在想什麼", s: { language: 2 } },
+                { t: "他太黏，你沒有自己的空間", s: { distance: 2 } },
+                { t: "他太獨立，你覺得自己可有可無", s: { density: 2 } }
+            ]},
+            { q: "你做了一個重要決定沒先問他。他知道後，你希望他？", a: [
+                { t: "尊重你，說「你確定嗎」，然後支持你", s: { distance: 2 } },
+                { t: "直接說他覺得哪裡不好，吵也沒關係", s: { language: 2 } },
+                { t: "有點失落你沒先說，但還是幫你善後", s: { density: 2 } },
+                { t: "不說話，但悄悄把你決定帶來的麻煩都擋掉", s: { action: 2 } }
+            ]},
+            { q: "你們吵架了，氣氛很僵。你希望他怎麼做？", a: [
+                { t: "先開口，說「我們談一談」，把事情說清楚", s: { language: 2 } },
+                { t: "傳一條短訊息打破僵局，不用說太多", s: { language: 1, distance: 1 } },
+                { t: "直接出現，什麼都不說，抱著你", s: { action: 2, density: 1 } },
+                { t: "給彼此時間，等情緒退了自然就好了", s: { distance: 2 } }
+            ]},
+            { q: "你更喜歡哪種「被記住」的感覺？", a: [
+                { t: "他記得你說過一次喜歡的東西，突然送你", s: { action: 2 } },
+                { t: "他記得你說過怕的東西，讓它們消失", s: { action: 2, darkness: 1 } },
+                { t: "他記得你說話的細節，覺得自己被聽見", s: { language: 1, density: 2 } },
+                { t: "他記得你所有的樣子，不說，但感覺得出", s: { density: 2, darkness: 1 } }
+            ]},
+            { q: "他今天情緒明顯不對，但說「沒事」。你會？", a: [
+                { t: "繼續追問，說「我看得出來，說吧」", s: { language: 2 } },
+                { t: "不再問，但待在他旁邊，讓他知道你在", s: { action: 2, density: 1 } },
+                { t: "相信他說的，給他空間，等他準備好", s: { distance: 2 } },
+                { t: "換個方式繞進去，用行動讓他感覺你在乎", s: { action: 2 } }
+            ]},
+            { q: "你心目中，吵架之後「和好」的最好方式是？", a: [
+                { t: "把話說清楚，道歉，確認彼此理解", s: { language: 2 } },
+                { t: "他做一件讓你知道他在乎的事，不用說什麼", s: { action: 2 } },
+                { t: "時間過了就過了，不需要特別儀式", s: { distance: 2 } },
+                { t: "他出現、他在、他不走——這就夠了", s: { density: 2 } }
+            ]},
+            { q: "你更能接受哪一種孤獨？", a: [
+                { t: "他不在身邊，但你知道他一直想著你", s: { density: 2 } },
+                { t: "他在身邊，但他不說話", s: { action: 2 } },
+                { t: "他話很少，你要主動才能得到回應", s: { distance: 2 } },
+                { t: "他偶爾消失，但回來之後全心全意都是你", s: { darkness: 2 } }
+            ]},
+            { q: "你對「安全感」的定義是？", a: [
+                { t: "他說出口——「我愛你」「我在想你」", s: { language: 2 } },
+                { t: "他記得你說過的小事，然後做出來", s: { action: 2 } },
+                { t: "你知道不管發生什麼他都會站在你這裡", s: { density: 2 } },
+                { t: "你們相處自在，不需要特別確認什麼", s: { distance: 2 } }
+            ]},
+            { q: "你覺得感情裡，哪種「強大」最吸引你？", a: [
+                { t: "情緒穩定什麼都壓得住，讓你很有安全感", s: { distance: 2, action: 1 } },
+                { t: "話說得出口愛得坦蕩，從不需要猜測", s: { language: 2 } },
+                { t: "用行動定義一切，讓生活變得更簡單", s: { action: 2 } },
+                { t: "帶著傷繼續走，覺得被這樣的人選中很特別", s: { darkness: 2 } }
+            ]},
+            { q: "你更希望他如何表達嫉妒？", a: [
+                { t: "直接說「我不喜歡那個人靠近你」，坦白", s: { language: 2 } },
+                { t: "什麼都不說，但那個人事後消失了", s: { action: 2, darkness: 1 } },
+                { t: "問你「那個人是誰」，就問一次，不再提", s: { distance: 2 } },
+                { t: "悶著不說，但回家後把你抱得比平時更緊", s: { density: 2 } }
+            ]},
+            { q: "你生病了。他最讓你感動的方式是？", a: [
+                { t: "立刻出現，帶著藥和食物，陪著你", s: { density: 2, language: 1 } },
+                { t: "幫你把需要的東西都安排好，效率極高", s: { action: 2, distance: 1 } },
+                { t: "發一條「你吃藥了嗎」，你知道他在等你回", s: { distance: 2 } },
+                { t: "你桌上多了藥，他沒說是他放的", s: { action: 2, darkness: 1 } }
+            ]},
+            { q: "他有一個你不喜歡的朋友。你說了。他？", a: [
+                { t: "認真聽為什麼，尊重你的感受", s: { language: 2 } },
+                { t: "說「我知道你不舒服，但我信任他」，有立場", s: { distance: 2 } },
+                { t: "直接少跟那個人來往，把你的話放心上", s: { density: 2 } },
+                { t: "什麼都沒說，但那個人之後沒再出現", s: { action: 2, darkness: 1 } }
+            ]},
+            { q: "你希望他用哪種方式讓你覺得「被珍惜」？", a: [
+                { t: "在人前介紹你，讓所有人知道你的重要性", s: { language: 2, density: 1 } },
+                { t: "他做的每一件小事都精準落在你需要的地方", s: { action: 2 } },
+                { t: "他給你空間，但永遠準時出現在需要時", s: { distance: 2 } },
+                { t: "他選擇了你，在他可以選擇任何人的情況下", s: { darkness: 2, density: 1 } }
+            ]},
+            { q: "感情裡，你能接受他有多少「黑暗面」？", a: [
+                { t: "我希望他是透明的，沒有我不知道的事", s: { language: 2 } },
+                { t: "他可以有祕密，但不能影響到我們的關係", s: { distance: 2 } },
+                { t: "我願意接受他的複雜，哪怕不完全理解", s: { darkness: 2 } },
+                { t: "愛的是他選擇在我面前放下黑暗的那一刻", s: { darkness: 2, density: 1 } }
+            ]},
+            { q: "你認為自己在感情裡是哪種人？", a: [
+                { t: "熱情主動，愛要說出口，不說不安心", s: { language: 2, vitality: 1 } },
+                { t: "獨立自持，需要空間，但愛起來很專一", s: { distance: 2 } },
+                { t: "用行動表達，不擅長說但做得到", s: { action: 2 } },
+                { t: "敏感細膩，需要確認感，也願意深情陪伴", s: { density: 2 } }
+            ]},
+            { q: "你朋友說「你男友看起來不好相處」。你的感受是？", a: [
+                { t: "有點驕傲，他就是這樣，不是每個人都懂", s: { darkness: 2 } },
+                { t: "苦笑，你知道他在你面前不是那樣的", s: { density: 2 } },
+                { t: "無所謂，你才是最了解他的人", s: { distance: 2 } },
+                { t: "有點困擾，希望他能讓更多人看見他的好", s: { language: 2 } }
+            ]},
+            { q: "最終題（分數×2）：你選他，最根本的原因是？", a: [
+                { t: "在他面前我可以什麼都說，不需要過濾", s: { language: 4 } },
+                { t: "我說過的每件事都被認真對待了", s: { action: 4 } },
+                { t: "只要他在，我不需要怕任何東西", s: { density: 4 } },
+                { t: "被一個這麼複雜的人選中，很特別", s: { darkness: 4 } },
+                { t: "在一起的時候，生活本身就是答案", s: { vitality: 4 } },
+                { t: "我不需要靠他的話來確認他在不在", s: { distance: 4 } }
+            ]}
+        ];
+
+        const charDetails = {
+            "Ghost": {
+                name: "Ghost (Simon Riley)",
+                title: "💀 沉默的守護者",
+                why: "你在感情裡需要安全感，但不是言語型的安全感。你要的是「他永遠在」的篤定，而不是「他一直說」的保證。你不需要他解釋他的沉默，你本來就懂那種語言——存在本身就是一種承諾。",
+                how: "Ghost 給你的愛沒有包裝，沒有台詞，就是一道牆擋在你和所有危險之間，然後從不說這件事。他不說「我愛你」，但你睡著後他確認了三遍門鎖；他不說「我在想你」，但你隨口提過一次喜歡的東西，三個月後出現在你桌上。",
+                warn: "⚠️ 現實提醒：你要有足夠的內在安全感，不能靠他的言語活著。他給出的溫柔形狀跟別人的不一樣。"
+            },
+            "Keegan": {
+                name: "Keegan",
+                title: "🎯 精準的守衛者",
+                why: "你不需要對方一直說話，你需要的是「被認真對待」的感覺。那個感覺不來自言語，來自細節。你說過一次不喜歡某種味道，他記住了，之後那種東西再也沒出現過。",
+                how: "Keegan 的愛是減法。他讓你的生活少了很多不舒服的事。他不主動說「我在想你」，但他記得你說過的每一件小事，然後悄悄讓麻煩消失。",
+                warn: "⚠️ 現實提醒：他靠觀察理解你。他會猜，有時猜錯。你需要主動開口，他不是不想知道，是不確定你需不需要他問。"
+            },
+            "Nikto": {
+                name: "Nikto",
+                title: "🖤 破碎的執著",
+                why: "你不害怕複雜。你不需要一段透明的感情，你需要的是「真實」。你選他，是因為你知道他給你的是他所有碎片裡最完整的部分。",
+                how: "他是你荒廢內心裡唯一還在生長的東西。提到你的時候，他說「她」——聲音和平時不一樣。他不會追你，但你走了，他會慢慢重新碎掉。",
+                warn: "⚠️ 現實提醒：請問自己是否有能力接住一個破碎的人。這段感情需要你有真正的承受力，和不怕黑暗的勇氣。"
+            },
+            "Krueger": {
+                name: "Krueger",
+                title: "🌿 冷靜的完美主義者",
+                why: "你成熟，你不需要時刻確認感情，你用「他說到做到」來衡量信任。他不說廢話，但說出的每個字都算數。",
+                how: "他的愛是冷的，但是純的。你生命裡的麻煩，在他知道之前就已經被處理好了。他不解釋、不辯白，因為結果比任何言語都誠實。",
+                warn: "⚠️ 現實提醒：你可能長期感覺他不在乎你。他在乎，只是不吭聲。學會從行動讀到那份沉默的愛。"
+            },
+            "König": {
+                name: "König",
+                title: "👑 面具下的巨人",
+                why: "你有耐心、不怕笨拙。你在強大的外表下看見那個需要被接住的人。他在你面前，是他唯一敢卸下防備的地方。",
+                how: "他的外表嚇跑了所有人，但在你面前他的耳根會變紅。他替你清空所有威脅，然後用最不浪漫的方式確認你還在。他需要你的肯定，比他願意承認的多很多。",
+                warn: "⚠️ 現實提醒：他的情緒來得快且猛。社交場合可能讓你收尾。但他的爆發從不針對你，他只是還沒學會處理情緒。"
+            },
+            "Soap": {
+                name: "Soap (John MacTavish)",
+                title: "🧼 陽光的勇者",
+                why: "你熱情、需要語言，喜歡愛被大聲確認。你不要猜謎，要直接清晰。 Soap 愛你就說愛你，開心了隨時都能大笑。",
+                how: "跟他在一起不需要猜。他的愛是直的，沒有彎路、沒有解碼。他說廢話時每句都是真的，他損你的時候是他最放鬆的時候。",
+                warn: "⚠️ 現實提醒：他太招人喜歡，你要習慣競爭。另外他衝動過頭，你要在他做蠢事之前幫他踩煞車。"
+            },
+            "Horangi": {
+                name: "Horangi",
+                title: "🐯 亡命的賭徒",
+                why: "你活潑、不喜沉悶，需要感情裡有笑聲、有衝勁。跟他在一起每天都是新的。他的垃圾話裡有說不出口的溫柔。",
+                how: "人生哲學是活在當下。他把生死看得很輕，所以他對你認真，是真的認真。他損你的時候，是他最放鬆的時候。",
+                warn: "⚠️ 現實提醒：他缺乏計畫感。另外他的過去有些東西沒放下，偶爾會在奇怪時刻冒出來，給他一點時間。"
+            },
+            "Graves": {
+                name: "Phillip Graves",
+                title: "🖤 野心家的深情",
+                why: "你獨立、有自己的世界。你需要一個跟你站在同高度、能對話、能欣賞你能力的人。你是他精密藍圖裡唯一能讓他卸下武裝的人。",
+                how: "他強勢且有盤算，保護你的方式是讓威脅消失，你甚至不需知道他做了什麼。在他面前，計算感少了一點，真實多了一點。",
+                warn: "⚠️ 現實提醒：「背叛」在他字典裡叫戰術調整。他有底線邏輯，雖然你優先級最高，但他仍是他自己。"
+            },
+            "Hesh": {
+                name: "Hesh",
+                title: "🦅 天生守護者",
+                why: "你需要被照顧。你需要有人在你身邊解決問題，在崩潰時說「好，我們來處理」。Hesh 刻在骨子裡的保護欲，是他愛人的方式。",
+                how: "他話很多，都是真的。跟他在一起很少孤單，因為他一直在說話，一直在確認你還在，把你放在最重要的位置。",
+                warn: "⚠️ 現實提醒：他有時會把照顧和替你做決定搞混。需要偶爾提醒他你有判斷力，他願意退步，但要你說。"
+            },
+            "Logan": {
+                name: "Logan Walker",
+                title: "🐺 沉默的忠犬",
+                why: "你不需語言確認。Logan 是那種「回頭就看見他在」的人。他不主動、不解釋，但存在本身就是承諾。你說話他認真聽，你睡著他才走。",
+                how: "他在廚房出現，沒說話，遞給你東西後繼續站著。那種安靜的依賴，是他能給的最完整的信任。",
+                warn: "⚠️ 現實提醒：你要主動引導溝通。請把他的沉默讀成在乎，不要讀成冷漠——這兩者在他身上長得一模一樣。"
+            },
+            "Zimo": {
+                name: "Zimo",
+                title: "🏅 踏實的守諾者",
+                why: "你務實，需要說到做到的人。Zimo 的答案永遠是沒有失望。他重視責任，重視把答應的事做到。這種篤定在脆弱時比浪漫更值錢。",
+                how: "他的愛是細水長流、是三餐的。你們會有固定的日常儀式，雖然普通但從不被打破。只要儀式在，你們就在。",
+                warn: "⚠️ 現實提醒：他不擅長浪漫。他願意學，但需要明確提示。你說了他一定做到。"
+            },
+            "Oni": {
+                name: "Oni",
+                title: "⚔️ 武士道的現代傭兵",
+                why: "你有原則。你不需要廢話，要的是真實。Oni 的沉默是清醒的。他願意為你彎下那條從不輕易彎的脊背。",
+                how: "他不解釋，用結果說話。他是認真挑選了你，而不是剛好你在。他的武士道是他活著的方式，而你是他準則裡的例外。",
+                warn: "⚠️ 現實提醒：榮譽感有時比你的感受優先。他聽得進你的話，但你需要直接說出來。"
+            },
+            "Barrage": {
+                name: "Barrage",
+                title: "💥 粗糙包裹的在乎",
+                why: "你需要真實。你能讀懂弦外之音。Barrage 沒有過濾器，說什麼是什麼，這種赤裸是最高等級的誠實。",
+                how: "他不說在乎，但他讓路；不說感謝，但說「還行」時，心裡裝的遠不止如此。他坐在你旁邊就是最誠實的陪伴。",
+                warn: "⚠️ 現實提醒：你需要學會「翻譯」他。他不改，但不假裝。冷戰對他是折磨，請有話直說。"
+            }
+        };
+
+        const secondPlaceLogic = {
+            "Ghost": [
+                { name: "Keegan", desc: "你們都是行動型，但 Keegan 比 Ghost 多了一份「你說過的事他都記著」的細節感。如果你有時候需要被具體地「記住」，而不只是被保護，Keegan 是更能滿足這一點的選擇。" },
+                { name: "Logan", desc: "同樣沉默，同樣用存在代替言語。差別是 Ghost 的沉默帶著過去的重量，Logan 的沉默更純粹——他不說，是因為他還沒學會說，不是因為他不想說。" }
+            ],
+            "Keegan": [
+                { name: "Zimo", desc: "同樣踏實可靠、說到做到，差別是 Zimo 比 Keegan 多了一點溫度，多了一點願意開口的時刻。如果你偶爾需要一點語言確認，Zimo 是更暖的版本。" },
+                { name: "Ghost", desc: "同樣行動型，但 Ghost 的保護欲比 Keegan 更濃烈也更沉默。如果你更需要「他永遠在」的篤定感，而不只是「被記住的細節感」，Ghost 更適合。" }
+            ],
+            "Nikto": [
+                { name: "Ghost", desc: "同樣帶著沉重的過去，同樣不用言語愛人。差別是 Ghost 的黑暗是封閉的，Nikto 的黑暗是破碎的。如果你能接受黑暗但希望對方相對「完整」，Ghost 是更穩定的選擇。" },
+                { name: "König", desc: "同樣需要被你接住，同樣在你面前卸下防備。差別是 König 的脆弱是社交焦慮帶來的，Nikto 的脆弱是創傷帶來的——前者更笨拙難纏，後者更深沉複雜。" }
+            ],
+            "König": [
+                { name: "Hesh", desc: "同樣保護欲強、情感濃烈，但 Hesh 比 König 更能說出口。如果你有時候需要他不只是用行動表達，Hesh 是更會開口的版本。" },
+                { name: "Logan", desc: "同樣沉默，同樣用存在代替言語，同樣在你面前溫順。差別是 Logan 更純粹，König 更複雜——你選哪個，取決於你能承受多少他的情緒爆發。" }
+            ],
+            "Soap": [
+                { name: "Hesh", desc: "同樣話多、同樣主動表達、同樣保護欲強。差別是 Hesh 比 Soap 多了一份沉穩，少了一點衝動。如果你需要他更有「大家長感」，Hesh 更合適。" },
+                { name: "Horangi", desc: "同樣活力充沛、同樣嘴賤，差別是 Horangi 比 Soap 少了一點純粹，多了一點閱歷——他的笑話裡帶著他走過的路，那讓他的幽默多了一點世道經歷的感覺。" }
+            ],
+            "Horangi": [
+                { name: "Soap", desc: "同樣活潑、同樣話多，差別是 Soap 比 Horangi 更「正」，更不會讓你擔心他突然做出什麼讓你頭痛的決定。如果你需要少一點驚喜、多一點穩定，Soap 是更安全的選擇。" },
+                { name: "Barrage", desc: "同樣直接、同樣嘴上不饒人，差別是 Barrage 的直接更粗糙，Horangi 的直接更痞。你喜歡哪種質地的衝，就去哪裡。" }
+            ],
+            "Graves": [
+                { name: "Oni", desc: "同樣給你空間、同樣不多話、同樣有自己的原則。差別是 Graves 的強大來自野心和控制，Oni 的強大來自信念和榮譽——前者讓你覺得跟著他很安全，後者讓你覺得跟著他很清醒。" },
+                { name: "Krueger", desc: "同樣低溫，同樣行動代替言語，差別是 Graves 有一套精密的個人邏輯你需要接受，Krueger 更純粹——他沒有那麼多盤算，他只是冷。" }
+            ],
+            "Hesh": [
+                { name: "Soap", desc: "同樣話多、同樣溫暖、同樣直接。差別是 Hesh 更有「責任感型大哥」的重量，Soap 更輕盈。如果你想要少一點被「保護」的壓力，Soap 更自在。" },
+                { name: "Zimo", desc: "同樣可靠踏實，但 Zimo 比 Hesh 少說一點，多做一點。如果你覺得 Hesh 有時候說太多了，Zimo 是更安靜版本的可靠。" }
+            ],
+            "Logan": [
+                { name: "Ghost", desc: "同樣沉默，差別是 Ghost 的沉默帶著選擇的重量，Logan 的沉默更接近本能。如果你希望他是「選擇不說」而不是「不知道怎麼說」，Ghost 更適合。" },
+                { name: "König", desc: "同樣用存在代替言語，同樣需要你先主動。差別是 König 的情緒更外顯，你至少知道他在想什麼——Logan 更難讀，但也更純粹。" }
+            ],
+            "Zimo": [
+                { name: "Keegan", desc: "同樣行動型、同樣可靠，差別是 Keegan 比 Zimo 更安靜，更少主動說話。如果你有時候需要更多言語確認，Zimo 更願意開口。" },
+                { name: "Hesh", desc: "同樣有責任感、同樣說到做到，差別是 Hesh 比 Zimo 更話多，更主動表達。如果你需要多一點語言溫度，Hesh 是更暖的選擇。" }
+            ],
+            "Oni": [
+                { name: "Krueger", desc: "同樣冷靜、同樣行動代替言語、同樣有自己的原則。差別是 Oni 的原則來自榮譽，Krueger 的原則來自效率——前者有儀式感，後者更純粹。" },
+                { name: "Graves", desc: "同樣給你空間、同樣強大有掌控感。差別是 Graves 更話多，更有魅力攻勢，如果你偶爾需要一點語言確認，Graves 是更能開口的版本。" }
+            ],
+            "Krueger": [
+                { name: "Oni", desc: "同樣沉默、同樣用結果說話，差別是 Oni 多了一份武士道的儀式感，Krueger 更純粹也更極端。如果你需要他偶爾有一點「形式」，Oni 更有那個東西。" },
+                { name: "Ghost", desc: "同同樣低溫，但 Ghost 的保護欲比 Krueger 更濃，更願意在你身邊待著。如果你需要多一點「他在」的存在感，Ghost 是更有溫度的低溫。" }
+            ],
+            "Barrage": [
+                { name: "Horangi", desc: "同樣直接、同樣嘴不讓人，差別是 Horangi 比 Barrage 多了一點痞氣和幽默的包裝，Barrage 更粗糙也更赤裸。如果你需要他的直接帶一點笑，Horangi 更容易入口。" },
+                { name: "König", desc: "樣用行動代替言語，同樣笨拙地表達在乎，差別是 König 的笨拙來自社交焦慮，Barrage 的粗糙來自不知道怎麼說得好聽——兩者都真實，任君挑選。" }
+            ]
+        };
+
+        function initQuiz() {
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const data = questions[currentQ];
+            document.getElementById('q-num').innerText = `STEP ${String(currentQ + 1).padStart(2, '0')}/18`;
+            document.getElementById('question-text').innerText = data.q;
+            
+            const box = document.getElementById('options-box');
+            box.innerHTML = '';
+            data.a.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.innerText = opt.t;
+                btn.onclick = () => selectOption(opt.s);
+                box.appendChild(btn);
+            });
+
+            document.getElementById('progress-bar').style.width = `${((currentQ + 1) / 18) * 100}%`;
+        }
+
+        function selectOption(s) {
+            for (let k in s) {
+                scores[k] += s[k];
+            }
+            currentQ++;
+            if (currentQ < 18) {
+                showQuestion();
+            } else {
+                calculateResult();
+            }
+        }
+
+        function calculateResult() {
+            document.getElementById('quiz-body').innerHTML = '<div class="loading">正在分析人格脈絡與戰略適配性...</div>';
+            
+            setTimeout(() => {
+                // 排序六個維度
+                let sorted = Object.keys(scores).sort((a, b) => scores[b] - scores[a]);
+                let max = sorted[0];
+                let second = sorted[1];
+                let resultKey = "";
+
+                // 角色對應邏輯
+                if (max === "language") {
+                    if (scores["density"] >= scores["vitality"] && scores["density"] >= scores["distance"]) resultKey = "Hesh";
+                    else if (scores["vitality"] >= scores["distance"]) resultKey = "Horangi";
+                    else resultKey = "Graves";
+                    // Soap 修正
+                    if (resultKey === "Hesh" && scores["vitality"] > 1) resultKey = "Soap";
+                } 
+                else if (max === "action") {
+                    if (scores["density"] >= scores["distance"] && scores["density"] >= scores["darkness"]) resultKey = "Ghost";
+                    else if (scores["distance"] >= scores["darkness"]) resultKey = "Keegan";
+                    else resultKey = "Krueger";
+                    // König / Zimo 修正
+                    if (resultKey === "Ghost" && scores["vitality"] > 1) resultKey = "König";
+                    if (resultKey === "Keegan" && scores["language"] > 2) resultKey = "Zimo";
+                }
+                else if (max === "density") {
+                    if (scores["language"] >= scores["action"] && scores["language"] >= scores["darkness"]) resultKey = "Hesh";
+                    else if (scores["action"] >= scores["darkness"]) resultKey = "Logan";
+                    else resultKey = "Nikto";
+                    // König 修正
+                    if (resultKey === "Logan" && scores["action"] > 10) resultKey = "König";
+                }
+                else if (max === "darkness") {
+                    if (scores["density"] >= scores["action"] && scores["density"] >= scores["distance"]) resultKey = "Nikto";
+                    else if (scores["action"] >= scores["distance"]) resultKey = "Oni";
+                    else resultKey = "Graves";
+                    // Krueger 修正
+                    if (resultKey === "Oni" && scores["distance"] > 5) resultKey = "Krueger";
+                }
+                else if (max === "distance") {
+                    if (scores["action"] >= scores["darkness"] && scores["action"] >= scores["language"]) resultKey = "Keegan";
+                    else if (scores["darkness"] >= scores["language"]) resultKey = "Krueger";
+                    else resultKey = "Graves";
+                }
+                else if (max === "vitality") {
+                    if (scores["language"] >= scores["density"] && scores["language"] >= scores["action"]) resultKey = "Soap";
+                    else if (scores["density"] >= scores["action"]) resultKey = "Soap";
+                    else resultKey = "Barrage";
+                    // Horangi 修正
+                    if (resultKey === "Soap" && scores["distance"] > 2) resultKey = "Horangi";
+                }
+
+                // 最後安全檢查，確保有對應
+                if (!resultKey) resultKey = "Ghost";
+
+                displayResult(resultKey);
+            }, 1500);
+        }
+
+        function displayResult(key) {
+            document.getElementById('quiz-screen').style.display = 'none';
+            const res = document.getElementById('result-screen');
+            res.style.display = 'block';
+
+            const char = charDetails[key];
+            document.getElementById('res-name-1').innerText = char.name;
+            document.getElementById('res-title-1').innerText = char.title;
+            document.getElementById('res-why-1').innerText = char.why;
+            document.getElementById('res-how-1').innerText = char.how;
+            document.getElementById('res-warn-1').innerText = char.warn;
+
+            // 第二名邏輯
+            const secondOptions = secondPlaceLogic[key];
+            if (secondOptions) {
+                const pick = secondOptions[0]; // 預設取第一個
+                document.getElementById('res-name-2').innerText = pick.name;
+                document.getElementById('res-desc-2').innerText = pick.desc;
+            } else {
+                document.getElementById('second-place-area').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
